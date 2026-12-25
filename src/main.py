@@ -1,7 +1,7 @@
 import curses
 import time
 from wheell.mazegenerator import MazeGenerator
-from player import Player
+from src.player import Player
 
 
 def draw_maze(stdscr, maze, player):
@@ -29,42 +29,42 @@ def draw_maze(stdscr, maze, player):
             if cell & 8:
                 stdscr.addstr(sy + 1, sx, "|")
 
+class Pacman():
+    def ll(stdscr):
+        maze = MazeGenerator(size=(20, 20))
+        player = Player(maze)
 
-def main(stdscr):
-    maze = MazeGenerator(size=(20, 20))
-    player = Player(maze)
+        curses.curs_set(0)
+        stdscr.keypad(True)
+        stdscr.timeout(100)
 
-    curses.curs_set(0)
-    stdscr.keypad(True)
-    stdscr.timeout(100)
+        directions = {
+            curses.KEY_UP: "N",
+            curses.KEY_RIGHT: "E",
+            curses.KEY_DOWN: "S",
+            curses.KEY_LEFT: "W"
+        }
 
-    directions = {
-        curses.KEY_UP: "N",
-        curses.KEY_RIGHT: "E",
-        curses.KEY_DOWN: "S",
-        curses.KEY_LEFT: "W"
-    }
+        last_move = time.monotonic()
 
-    last_move = time.monotonic()
+        while True:
+            key = stdscr.getch()
 
-    while True:
-        key = stdscr.getch()
+            if key == ord("b"):
+                break
 
-        if key == ord("b"):
-            break
-
-        if key in directions:
-            player.move(directions[key])
-            last_move = time.monotonic()
-
-        elif player.direction is not None:
-            if time.monotonic() - last_move >= 0.2:
-                player.move()
+            if key in directions:
+                player.move(directions[key])
                 last_move = time.monotonic()
 
-        stdscr.clear()
-        draw_maze(stdscr, maze, player)
-        stdscr.refresh()
+            elif player.direction is not None:
+                if time.monotonic() - last_move >= 0.2:
+                    player.move()
+                    last_move = time.monotonic()
+
+            stdscr.clear()
+            draw_maze(stdscr, maze, player)
+            stdscr.refresh()
 
 
 if __name__ == "__main__":
