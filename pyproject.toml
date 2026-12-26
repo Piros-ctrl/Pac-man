@@ -7,5 +7,7 @@ authors = [
     { name = "piros-ctrl", email = "okemabderrahmane05@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "pygame-ce>=2.5.9",
+]
 

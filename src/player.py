@@ -11,50 +11,45 @@ class Player:
         self.height = maze._height
         self.width = maze._width
 
-        self.x = self.width // 2
-        self.y = self.height // 2
+        self.i_x = self.width // 2
+        self.i_y = self.height // 2
 
-        # Find the nearest cell with an open passage
-        if self.maze.maze[self.y][self.x] == 15:
-            self.x, self.y = self.find_open_cell()
+        self.f_x, self.f_y = self.get_position()
 
         self.direction = direction
 
-    def find_open_cell(self):
-        center_x = self.width // 2
-        center_y = self.height // 2
+    def get_position(self):
+        while self.maze.maze[self.i_y][self.i_x] == 15:
+            self.i_x -= 1
+            self.i_y -= 1
+        return self.i_x, self.i_y
 
-        for distance in range(max(self.width, self.height)):
-            for y in range(self.height):
-                for x in range(self.width):
-                    if abs(x - center_x) + abs(y - center_y) == distance:
-                        if self.maze.maze[y][x] != 15:
-                            return x, y
+    def is_there_wall(self, direction):
+        check_direction = self.DIRECTIONS[direction]
+        _, _, wall = check_direction
+        if self.maze.maze[self.f_y][self.f_x] & wall:
+            return False
 
-        return center_x, center_y
-
-    def move(self, direction=None):
-        if direction in self.DIRECTIONS:
-            self.direction = direction
+    def can_move(self, direction=None):
+        if direction is not None:
+            if direction in self.DIRECTIONS:
+                self.direction = self.DIRECTIONS[direction]
 
         if self.direction is None:
             return False
 
-        dx, dy, wall = self.DIRECTIONS[self.direction]
+        x, y, wall = self.direction
 
-        next_x = self.x + dx
-        next_y = self.y + dy
-
-        if not (0 <= next_x < self.width and
-                0 <= next_y < self.height):
-            self.direction = None
+        if self.maze.maze[self.f_y][self.f_x] & wall:
             return False
-
-        if self.maze.maze[self.y][self.x] & wall:
-            self.direction = None
-            return False
-
-        self.x = next_x
-        self.y = next_y
 
         return True
+
+    def move(self, direction=None):
+        if self.can_move(direction):
+            x, y, wall = self.direction
+            self.f_x += x
+            self.f_y += y
+            return True
+        else:
+            return False

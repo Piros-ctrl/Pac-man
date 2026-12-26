@@ -7,7 +7,7 @@ import time
 WIDTH = 850
 HEIGHT = 990
 
-maze = MazeGenerator(size=(50, 50))
+maze = MazeGenerator(size=(20, 20))
 MAZE_X = 105
 MAZE_Y = 220
 
@@ -22,7 +22,7 @@ CELL_HEIGHT = MAZE_HEIGHT / ROWS
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 
-menu_img = pygame.image.load("assets/menu.jpeg")
+menu_img = pygame.image.load("assets/menu.png")
 
 game_img = pygame.image.load("assets/game.png")
 
