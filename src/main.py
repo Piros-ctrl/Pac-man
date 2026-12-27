@@ -29,7 +29,6 @@ def draw_maze(stdscr, maze, player):
             if cell & 8:
                 stdscr.addstr(sy + 1, sx, "|")
 
-
 def main(stdscr):
     maze = MazeGenerator(size=(20, 20))
     player = Player(maze)
@@ -54,10 +53,13 @@ def main(stdscr):
             break
 
         if key in directions:
+            if key not in directions:
+                pass
             if not player.is_there_wall(directions[key]):
-                player.direction = directions[key]
+                player.move(directions[key])
+                last_move = time.monotonic()
 
-        if player.direction is not None:
+        elif player.direction is not None:
             if time.monotonic() - last_move >= 0.2:
                 player.move()
                 last_move = time.monotonic()
