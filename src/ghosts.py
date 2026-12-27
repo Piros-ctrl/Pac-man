@@ -59,7 +59,7 @@ class Ghosts:
 
 
 class red(Ghosts):
-    def __init__(self, maze, position, pac_pos):
+    def __init__(self, maze, position):
         super.__init__(maze)
         self.path = []
         self.x, self.y = position
