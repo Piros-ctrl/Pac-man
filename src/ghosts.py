@@ -62,9 +62,9 @@ class red(Ghosts):
     def __init__(self, maze, position, pac_pos):
         super.__init__(maze)
         self.path = []
-
-    def chase(self, position, pac_pos):
         self.x, self.y = position
+
+    def chase(self, pac_pos):
         self.path = self.bfs(
             (self.x, self.y),
             pac_pos
