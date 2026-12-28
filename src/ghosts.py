@@ -10,7 +10,6 @@ class Ghosts:
         self.maze = maze
         self.height = maze._height
         self.width = maze._width
-        self.visited = []
 
     def _rebuilt_path(possible_paths, ghost_pos, pac_pos):
         path = []
@@ -28,9 +27,10 @@ class Ghosts:
         queue = [ghost_pos]
 
         possible_paths = {}
+        visited = [ghost_pos]
 
         while queue:
-            g_x, g_y = queue.pop()
+            g_x, g_y = queue.pop(0)
             current_cell = (g_x, g_y)
 
             if (g_x, g_y) == pac_pos:
@@ -45,22 +45,27 @@ class Ghosts:
                 new_y = g_y + y
                 new_cell = (new_x, new_y)
 
-                if (
+                if not (
                     0 <= g_x < self.width and
-                    0 <= g_y < self.height and
-                    new_cell not in self.visited and
-                    self.maze.maze[g_y][g_x] & wall
-                ):
-                    self.visited.append(new_cell)
-                    possible_paths[new_cell] = current_cell
-                    queue.append(new_cell)
+                    0 <= g_y < self.height ):
+                    continue
+
+                if self.maze.maze[g_y][g_x] & wall:
+                    continue
+
+                if new_cell in visited:
+                    continue
+
+                visited.append(new_cell)
+                possible_paths[new_cell] = current_cell
+                queue.append(new_cell)
 
         return []
 
 
 class red(Ghosts):
     def __init__(self, maze, position):
-        super.__init__(maze)
+        super().__init__(maze)
         self.path = []
         self.x, self.y = position
 
@@ -74,3 +79,14 @@ class red(Ghosts):
             self.x, self.y = self.path[1]
 
         return self.x, self.y
+
+
+class pinky(Ghosts):
+    def __init__(self, maze, position):
+        super().__init__(maze)
+        self.x, self.y = position
+
+
+    def chase(self, directoin):
+
+        
