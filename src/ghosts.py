@@ -63,7 +63,7 @@ class Ghosts:
         return []
 
 
-class red(Ghosts):
+class blinky(Ghosts):
     def __init__(self, maze, position):
         super().__init__(maze)
         self.path = []
@@ -86,7 +86,5 @@ class pinky(Ghosts):
         super().__init__(maze)
         self.x, self.y = position
 
-
     def chase(self, directoin):
-
-        
+        pass
