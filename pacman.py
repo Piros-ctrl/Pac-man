@@ -2,7 +2,8 @@ import time
 
 import pygame
 
-from src import player
+from src.ghosts import red
+from src.player import Player
 from wheell.mazegenerator import MazeGenerator
 
 
@@ -16,7 +17,7 @@ class Config:
     MAZE_HEIGHT = 635
 
     ROWS = 20
-    COLUMNS = 20
+    COLUMNS = 21
 
     CELL_WIDTH = MAZE_WIDTH / COLUMNS
     CELL_HEIGHT = MAZE_HEIGHT / ROWS
@@ -34,21 +35,6 @@ class Assets:
         self.back_normal = self.load("assets/back.png", (150, 150))
         self.back_hover = self.load("assets/Hb.png", (150, 150))
 
-        cell = (Config.CELL_WIDTH, Config.CELL_HEIGHT)
-        frames = {
-            letter: [
-                self.load(f"assets/{letter}{number}.png", cell)
-                for number in (1, 2, 3)
-            ]
-            for letter in "WENS"
-        }
-        # "W" and "E" are swapped on purpose, as in the original code
-        self.pacman = {
-            "W": frames["E"],
-            "E": frames["W"],
-            "N": frames["N"],
-            "S": frames["S"],
-        }
 
     @staticmethod
     def load(path, size):
@@ -99,6 +85,7 @@ class MenuScreen:
         while self.app.state == "menu":
             self.app.clock.tick(60)
             self.update()
+
 
     def update(self):
         mouse_pos = pygame.mouse.get_pos()
@@ -209,6 +196,12 @@ class GameScreen:
         self.move = "E"
         self.maze_view = None
         self.player = None
+        self.pac_speed = 0.006
+        self.lives = 3
+        self.levle = 0
+        self.levles = [(33, 33), ()]
+        self.rows = Config.ROWS
+        self.columns = Config.COLUMNS
 
     def run(self):
         self.setup()
@@ -217,18 +210,45 @@ class GameScreen:
             self.update()
 
     def setup(self):
-        maze = MazeGenerator(size=(Config.ROWS, Config.COLUMNS))
+        cell = (Config.CELL_WIDTH, Config.CELL_HEIGHT)
+        self.frames = {
+            letter: [
+                self.app.assets.load(f"assets/{letter}{number}.png", cell)
+                for number in (1, 2, 3)
+            ]
+            for letter in "WENS"
+        }
+        self.pacman = {
+            "E": self.frames["E"],
+            "W": self.frames["W"],
+            "N": self.frames["N"],
+            "S": self.frames["S"],
+        }
+        # self.
+        self.red_img = self.app.assets.load("assets/ghost_1_.png", cell)
+        maze = MazeGenerator(size=(self.columns, self.rows))
         self.maze_view = MazeView(maze)
         self.app.back_rect.topleft = (33, 33)
 
-        if Config.ROWS % 2 != 0:
-            start_x = round((Config.ROWS / 2) - 0.5)
-            start_y = round((Config.COLUMNS / 2) - 0.5)
+        if self.rows % 2 != 0 and self.columns % 2 != 0:
+            start_x = round((self.columns / 2) - 0.5)
+            start_y = round((self.rows / 2) - 0.5)
+        elif self.columns % 2 != 0:
+            start_x = round((self.columns / 2) - 0.5)
+            start_y = round((self.rows / 2) - 1)
+        elif self.rows % 2 != 0:
+            start_x = round((self.columns / 2) - 1)
+            start_y = round((self.rows / 2) - 0.5)            
         else:
-            start_x = round((Config.ROWS / 2) - 1)
-            start_y = round((Config.COLUMNS / 2) - 1)
+            start_x = round((self.columns / 2) - 1)
+            start_y = round((self.rows / 2) - 1)
 
-        self.player = player.Player(maze, start_x, start_y, "E")
+        red_ghost_x = 0
+        red_ghost_y = 0
+
+        self.player = Player(maze, start_x, start_y, "E")
+        self.red_ghost = red(maze, (red_ghost_x, red_ghost_y))
+
         self.move = "E"
         self.playing = True
 
@@ -252,6 +272,11 @@ class GameScreen:
                     self.leave()
                 elif key in self.KEYS:
                     self.move = self.KEYS[key]
+                elif self.pac_speed != 0.001 and key == "1":
+                    self.pac_speed = 0.001
+                elif key == "1":
+                    self.pac_speed = 0.006
+                # print(key)
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if self.app.back_rect.collidepoint(event.pos):
                     self.leave()
@@ -264,9 +289,13 @@ class GameScreen:
         self.app.state = "menu"
 
     def animate(self, old_x, old_y):
+        old_red_x = self.red_ghost.x
+        old_red_y = self.red_ghost.y
+        self.red_ghost.chase((old_x, old_y))
         move_x = self.player.f_x - old_x
         move_y = self.player.f_y - old_y
-        frames = self.app.assets.pacman[self.move]
+        move_red_x = self.red_ghost.x - old_red_x
+        move_red_y = self.red_ghost.y - old_red_y
 
         frame = 0
         counter = 0
@@ -278,18 +307,24 @@ class GameScreen:
                 grid_x = self.player.f_x
                 grid_y = old_y + move_y * (i / 30)
 
-            self.draw(frames[frame], grid_x, grid_y)
-            time.sleep(0.006)
+            if self.red_ghost.x == old_red_x:
+                red_ghost_x = self.red_ghost.x
+                red_ghost_y = old_red_y + move_red_y * (i / 30)
+            else:
+                red_ghost_y = self.red_ghost.y
+                red_ghost_x = old_red_x + move_red_x * (i / 30)
+
+            self.draw(self.frames[self.move][frame], grid_x, grid_y, red_ghost_x, red_ghost_y)
+            time.sleep(self.pac_speed)
 
             counter += 1
             if counter == 10:
                 counter = 0
                 frame = (frame + 1) % 3
 
-    def draw(self, image, grid_x, grid_y):
+    def draw(self, image, grid_x, grid_y, red_ghost_x, red_ghost_y):
         screen = self.app.screen
         mouse_pos = pygame.mouse.get_pos()
-
 
         screen.blit(self.app.assets.game, (0, 0))
         screen.blit(self.maze_view.surface, (Config.MAZE_X, Config.MAZE_Y))
@@ -300,16 +335,25 @@ class GameScreen:
                 Config.MAZE_Y + Config.CELL_HEIGHT * grid_y,
             ),
         )
+        screen.blit(
+            self.red_img,
+            (
+                Config.MAZE_X + Config.CELL_WIDTH * red_ghost_x,
+                Config.MAZE_Y + Config.CELL_HEIGHT * red_ghost_y,
+            ),
+        )
         font = pygame.font.Font("assets/font.ttf", 30)
 
         elapsed_time = str(int(time.perf_counter() - self.start_time))
-        text = font.render("PACMAN", True, (255, 255, 255))
+        text = font.render(str(self.lives), True, (255, 255, 255))
         time_ = font.render(elapsed_time, True, (255, 255, 255))
+        levle = font.render(str(self.levle), True, (255, 255, 255))
         screen.blit(text, (655, 54))
         screen.blit(time_, (445, 54))
+        screen.blit(levle, (255, 54))
         screen.blit(self.app.back_image(mouse_pos), (-10, -10))
         pygame.display.flip()
-        print(mouse_pos)
+        # print(mouse_pos)
 
 
 class HighscoresScreen:
@@ -368,4 +412,8 @@ class App:
 
 
 if __name__ == "__main__":
-    App().run()
+    try:
+        App().run()
+    except BaseException as e:
+        print(e)
+    # App().run()
