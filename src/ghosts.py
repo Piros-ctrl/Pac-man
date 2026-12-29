@@ -172,3 +172,20 @@ class inky(pinky):
         if len(r_path) > 1:
             self.x, self.y = r_path[1]
         return self.x, self.y
+
+
+class clyde(Ghosts):
+    def __init__(self, maze, position):
+        super().__init__(maze, position)
+        self.x, self.y = position
+
+    def chilling(self):
+        import random
+        while 1:
+            r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
+            if 0 <= r_x < self.width and 0 <= r_y < self.height:
+                if not self.maze.maze[r_y][r_x] & wall:
+                    self.x, self.y = r_x, r_y
+    
+    def chase(self):
+        self.chilling()
