@@ -150,4 +150,25 @@ class pinky(Ghosts):
         return self.x, self.y
 
 
+class inky(pinky):
 
+    def reverse_direction(self, direction):
+        opposite_direction = {
+                                "N": "S",
+                                "S": "N",
+                                "E": "W",
+                                "W": "E"
+                                }
+        return opposite_direction[direction]
+
+    def chase(self, pac_pos, direction):
+        rev_direction = self.reverse_direction(direction)
+        coordination = self.DIRECTIONS[rev_direction]
+        return self.next_position(pac_pos, coordination)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
