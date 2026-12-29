@@ -1,52 +1,77 @@
-from collections import deque
 class Ghosts:
-    DIRECTIONS = [
-        (0, -1, 1),
-        (1, 0, 2),
-        (0, 1, 4),
-        (-1, 0, 8)
-    ]
+    DIRECTIONS = {
+        "N": (0, -1, 1),
+        "E": (1, 0, 2),
+        "S": (0, 1, 4),
+        "W": (-1, 0, 8)
+    }
 
     def __init__(self, maze):
         self.maze = maze
         self.height = maze._height
         self.width = maze._width
-        self.visited = []
 
-    @staticmethod
-    def _rebuilt_path(possible_paths, ghost_pos, pac_pos):
-        path = [pac_pos]
-        while path[-1] != ghost_pos:
-            path.append(possible_paths[path[-1]])
+    def _rebuilt_path(self, possible_paths, ghost_pos, pac_pos):
+        path = []
+        current = pac_pos
+        while ghost_pos != current:
+            path.append(current)
+            if current not in possible_paths:
+                return []
+            current = possible_paths[current]
+        path.append(ghost_pos)
         path.reverse()
         return path
 
     def bfs(self, ghost_pos, pac_pos):
-        queue = deque([ghost_pos])
-        visited = {ghost_pos}   # jdida f kol bahth
+        queue = [ghost_pos]
+
         possible_paths = {}
+        visited = [ghost_pos]
 
         while queue:
-            current = queue.popleft()
-            if current == pac_pos:
-                return self._rebuilt_path(possible_paths, ghost_pos, pac_pos)
+            g_x, g_y = queue.pop(0)
+            current_cell = (g_x, g_y)
 
-            g_x, g_y = current
-            for x, y, wall in self.DIRECTIONS:
-                new_x, new_y = g_x + x, g_y + y
+            if (g_x, g_y) == pac_pos:
+                return self._rebuilt_path(
+                                        possible_paths,
+                                        ghost_pos,
+                                        pac_pos
+                                    )
+
+            for _, coordination in self.DIRECTIONS.items():
+                x, y, wall = coordination
+                new_x = g_x + x
+                new_y = g_y + y
                 new_cell = (new_x, new_y)
 
-                if (
-                    0 <= new_x < self.width and
-                    0 <= new_y < self.height and
-                    new_cell not in visited and
-                    not self.maze.maze[g_y][g_x] & wall
-                ):
-                    visited.add(new_cell)
-                    possible_paths[new_cell] = current
-                    queue.append(new_cell)
+                if not (
+                        0 <= g_x < self.width and
+                        0 <= g_y < self.height):
+                    continue
+
+                if self.maze.maze[g_y][g_x] & wall:
+                    continue
+
+                if new_cell in visited:
+                    continue
+
+                visited.append(new_cell)
+                possible_paths[new_cell] = current_cell
+                queue.append(new_cell)
 
         return []
+
+    def road_to_lobby(self, g_respawn):
+        return self.bfs((self.x, self.y), g_respawn)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
 
 
 class red(Ghosts):
@@ -64,4 +89,84 @@ class red(Ghosts):
         if len(self.path) > 1:
             self.x, self.y = self.path[1]
 
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
+
+
+class pinky(Ghosts):
+    def __init__(self, maze, position):
+        super().__init__(maze)
+        self.x, self.y = position
+
+    def buffed_direction(self, pac_pos, coordination, number):
+        direc_cell = (x*number for x in coordination)
+        direc_x, direc_y, _ = direc_cell
+        pac_x, pac_y = pac_pos
+        return (pac_x + direc_x, pac_y + direc_y)
+
+    def edited_pos(self, pac_pos, coordination):
+        distance = 4
+
+        while distance >= 0:
+            pre_x, pre_y = self.buffed_direction(
+                                                pac_pos,
+                                                coordination,
+                                                distance)
+            if (
+                0 <= pre_x < self.width and
+                0 <= pre_y < self.height and
+                self.maze.maze[pre_y][pre_x] != 15
+                    ):
+                return pre_x, pre_y
+            distance -= 1
+
+    def next_position(self, pac_pos, coordination):
+        pre_pos = self.edited_pos(pac_pos, coordination)
+        self.path = self.bfs(
+            (self.x, self.y),
+            pre_pos
+        )
+
+        if len(self.path) > 1:
+            self.x, self.y = self.path[1]
+
+        return self.x, self.y
+
+    def chase(self, direction, pac_pos):
+        coordination = self.DIRECTIONS[direction]
+        self.next_position(pac_pos, coordination)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
+
+
+class inky(pinky):
+
+    def reverse_direction(self, direction):
+        opposite_direction = {
+                                "N": "S",
+                                "S": "N",
+                                "E": "W",
+                                "W": "E"
+                                }
+        return opposite_direction[direction]
+
+    def chase(self, direction, pac_pos):
+        rev_direction = self.reverse_direction(direction)
+        coordination = self.DIRECTIONS[rev_direction]
+        return self.next_position(pac_pos, coordination)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
         return self.x, self.y
