@@ -63,6 +63,16 @@ class Ghosts:
 
         return []
 
+    def road_to_lobby(self, g_respawn):
+        return self.bfs((self.x, self.y), g_respawn)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
+
 
 class blinky(Ghosts):
     def __init__(self, maze, position):
@@ -81,11 +91,8 @@ class blinky(Ghosts):
 
         return self.x, self.y
 
-    def road_to_lobby(self):
-        return self.bfs((self.x, self.y), (0, 0))
-
-    def back_to_lobby(self):
-        r_path = self.road_to_lobby()
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
 
         if len(r_path) > 1:
             self.x, self.y = r_path[1]
@@ -134,3 +141,13 @@ class pinky(Ghosts):
     def chase(self, pac_pos, directoin):
         coordination = self.DIRECTIONS[directoin]
         return self.next_position(pac_pos, coordination)
+
+    def back_to_lobby(self, g_respawn):
+        r_path = self.road_to_lobby(g_respawn)
+
+        if len(r_path) > 1:
+            self.x, self.y = r_path[1]
+        return self.x, self.y
+
+
+
