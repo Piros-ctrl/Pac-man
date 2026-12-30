@@ -109,7 +109,7 @@ class pinky(Ghosts):
         return (pac_x + direc_x, pac_y + direc_y)
 
     def edited_pos(self, pac_pos, coordination):
-        distance = 4
+        distance = 2
 
         while distance >= 0:
             pre_x, pre_y = self.buffed_direction(
@@ -169,4 +169,41 @@ class inky(pinky):
 
         if len(r_path) > 1:
             self.x, self.y = r_path[1]
+        return self.x, self.y
+
+class clyde(Ghosts):
+    def __init__(self, maze, position):
+        super().__init__(maze)
+        self.x, self.y = position
+        self.corner = position
+        self.is_chasing = 1
+
+    def distance(self, pac_pos):
+        pac_x, pac_y = pac_pos
+
+        return (
+            (self.x - pac_x) ** 2 +
+            (self.y - pac_y) ** 2
+        )
+
+    def chase(self, pac_pos):
+        if self.distance(pac_pos) >= 16:
+            if not (self.x, self.y) != self.corner:
+                self.is_chasing = 0
+        elif (self.x, self.y) == self.corner:
+            self.is_chasing = 1
+
+        if self.is_chasing:
+            target = pac_pos
+        else:
+            target = self.corner
+
+        self.path = self.bfs(
+            (self.x, self.y),
+            target
+        )
+
+        if len(self.path) > 1:
+            self.x, self.y = self.path[1]
+
         return self.x, self.y

@@ -2,7 +2,7 @@ import time
 
 import pygame
 
-from src.ghosts import red,pinky,inky
+from src.ghosts import red,pinky,inky,clyde
 from src.player import Player
 from wheell.mazegenerator import MazeGenerator
 
@@ -212,6 +212,7 @@ class GameScreen:
         self.game_over_img = self.app.assets.load("assets/game_over.png", (500, 200))
         self.game_over_game = self.app.assets.load("assets/game_over_game.png", (Config.WIDTH, Config.HEIGHT))
         self.game_over = False
+        self.pause = False
 
     def run(self):
         self.playing = True
@@ -238,6 +239,7 @@ class GameScreen:
         self.red_img = self.app.assets.load("assets/ghost_1_.png", cell)
         self.pinky_img = self.app.assets.load("assets/ghost_2_.png", cell)
         self.inky_img = self.app.assets.load("assets/ghost_3_.png", cell)
+        self.clyde_img = self.app.assets.load("assets/ghost_4_.png", cell)
 
         self.maze = MazeGenerator(size=(self.columns, self.rows))
         self.maze_view = MazeView(self.maze, self.cell_width, self.cell_height, Config.WALL_COLOR)
@@ -265,10 +267,14 @@ class GameScreen:
         inky_x = self.columns - 1
         inky_y = 0
 
+        clyde_x = 0
+        clyde_y = self.rows - 1
+
         self.player = Player(self.maze, start_x, start_y, "E")
         self.red_ghost = red(self.maze, (red_ghost_x, red_ghost_y))
         self.pinky = pinky(self.maze, (pinky_x, pinky_y))
         self.inky = inky(self.maze, (inky_x, inky_y))
+        self.clyde = clyde(self.maze, (clyde_x, clyde_y))
         self.move = "E"
         self.start_time = time.perf_counter()
 
@@ -305,6 +311,8 @@ class GameScreen:
                         self.setup()
                 elif key == "return" and self.game_over:
                     self.game_over = False
+                elif key == "p":
+                    self.pause = True
                 # elif key == "p":
                 #     while 
 
@@ -328,9 +336,7 @@ class GameScreen:
         return same_row or same_col
 
     def animate(self):
-        print(self.move)
         if self.start_pac == 1:
-            # self.start_pac = 0
             old_move = self.move
             self.handle_events()
             self.old_x = self.player.f_x
@@ -344,21 +350,27 @@ class GameScreen:
         if self.start_ghostes == 1:
             self.start_ghostes = 0
 
+            self.old_clyde_x = self.clyde.x
+            self.old_clyde_y = self.clyde.y
+            self.clyde.chase((self.player.f_x, self.player.f_y))
+            self.move_clyde_x = self.clyde.x - self.old_clyde_x
+            self.move_clyde_y = self.clyde.y - self.old_clyde_y
+
             self.old_pinky_x = self.pinky.x
             self.old_pinky_y = self.pinky.y
-            self.pinky.chase(self.move, (self.old_x, self.old_y))
+            self.pinky.chase(self.move, (self.player.f_x, self.player.f_y))
             self.move_pinky_x = self.pinky.x - self.old_pinky_x
             self.move_pinky_y = self.pinky.y - self.old_pinky_y
 
             self.old_inky_x = self.inky.x
             self.old_inky_y = self.inky.y
-            self.inky.chase(self.move, (self.old_x, self.old_y))
+            self.inky.chase(self.move, (self.player.f_x, self.player.f_y))
             self.move_inky_x = self.inky.x - self.old_inky_x
             self.move_inky_y = self.inky.y - self.old_inky_y
 
             self.old_red_x = self.red_ghost.x
             self.old_red_y = self.red_ghost.y
-            self.red_ghost.chase((self.old_x, self.old_y))
+            self.red_ghost.chase((self.player.f_x, self.player.f_y))
             self.move_red_x = self.red_ghost.x - self.old_red_x
             self.move_red_y = self.red_ghost.y - self.old_red_y
 
@@ -397,23 +409,37 @@ class GameScreen:
                 inky_y = self.inky.y
                 inky_x = self.old_inky_x + self.move_inky_x * (self.ghostes_speed / self.ghostes_s)
 
+            if self.clyde.x == self.old_clyde_x:
+                clyde_x = self.clyde.x
+                clyde_y = self.old_clyde_y + self.move_clyde_y * (self.ghostes_speed / self.ghostes_s)
+            else:
+                clyde_y = self.clyde.y
+                clyde_x = self.old_clyde_x + self.move_clyde_x * (self.ghostes_speed / self.ghostes_s)
+
             if self.ghostes_speed == self.ghostes_s:
                 self.ghostes_speed = 0
+                
+                self.old_clyde_x = self.clyde.x
+                self.old_clyde_y = self.clyde.y
+                self.clyde.chase((self.player.f_x, self.player.f_y))
+                self.move_clyde_x = self.clyde.x - self.old_clyde_x
+                self.move_clyde_y = self.clyde.y - self.old_clyde_y
+
                 self.old_red_x = self.red_ghost.x
                 self.old_red_y = self.red_ghost.y
-                self.red_ghost.chase((self.old_x, self.old_y))
+                self.red_ghost.chase((self.player.f_x, self.player.f_y))
                 self.move_red_x = self.red_ghost.x - self.old_red_x
                 self.move_red_y = self.red_ghost.y - self.old_red_y
 
                 self.old_pinky_x = self.pinky.x
                 self.old_pinky_y = self.pinky.y
-                self.pinky.chase(self.move, (self.old_x, self.old_y))
+                self.pinky.chase(self.move, (self.player.f_x, self.player.f_y))
                 self.move_pinky_x = self.pinky.x - self.old_pinky_x
                 self.move_pinky_y = self.pinky.y - self.old_pinky_y
 
                 self.old_inky_x = self.inky.x
                 self.old_inky_y = self.inky.y
-                self.inky.chase(self.move, (self.old_x, self.old_y))
+                self.inky.chase(self.move, (self.player.f_x, self.player.f_y))
                 self.move_inky_x = self.inky.x - self.old_inky_x
                 self.move_inky_y = self.inky.y - self.old_inky_y
 
@@ -424,6 +450,7 @@ class GameScreen:
             self.draw(self.red_img, red_ghost_x, red_ghost_y)
             self.draw(self.pinky_img, pinky_x, pinky_y)
             self.draw(self.inky_img, inky_x, inky_y)
+            self.draw(self.clyde_img, clyde_x, clyde_y)
 
             time.sleep(0.006)
             pygame.display.flip()
@@ -432,12 +459,14 @@ class GameScreen:
                 counter = 0
                 frame = (frame + 1) % 3
             
-            if self.is_hit(grid_x, grid_y, red_ghost_x, red_ghost_y) or self.is_hit(grid_x, grid_y, pinky_x, pinky_y) or self.is_hit(grid_x, grid_y, inky_x, inky_y):
+            if self.is_hit(grid_x, grid_y, red_ghost_x, red_ghost_y) or self.is_hit(grid_x, grid_y, pinky_x, pinky_y) or self.is_hit(grid_x, grid_y, inky_x, inky_y) or self.is_hit(grid_x, grid_y, clyde_x, clyde_y):
                 break
 
-        if self.is_hit(grid_x, grid_y, red_ghost_x, red_ghost_y) or self.is_hit(grid_x, grid_y, pinky_x, pinky_y) or self.is_hit(grid_x, grid_y, inky_x, inky_y):
+        if self.is_hit(grid_x, grid_y, red_ghost_x, red_ghost_y) or self.is_hit(grid_x, grid_y, pinky_x, pinky_y) or self.is_hit(grid_x, grid_y, inky_x, inky_y) or self.is_hit(grid_x, grid_y, clyde_x, clyde_y):
             self.game_over = True
             self.maze_view = MazeView(self.maze, self.cell_width, self.cell_height, (128, 128, 128))
+            a = time.perf_counter()
+            elapsed_time = str(int(a - self.start_time))
             while self.game_over:
                 screen = self.app.screen
                 screen.blit(self.game_over_game, (0, 0))
@@ -446,6 +475,30 @@ class GameScreen:
                 self.draw(self.red_img, red_ghost_x, red_ghost_y)
                 self.draw(self.pinky_img, pinky_x, pinky_y)
                 self.draw(self.inky_img, inky_x, inky_y)
+                self.draw(self.clyde_img, clyde_x, clyde_y)
+                screen.blit(self.game_over_img, (175, 400))
+                self.handle_events()
+                font = pygame.font.Font("assets/font.ttf", 30)
+
+                text = font.render(str(self.lives), True, (255, 255, 255))
+                time_ = font.render(elapsed_time, True, (255, 255, 255))
+                levle = font.render(str(self.levle), True, (255, 255, 255))
+                screen.blit(text, (655, 54))
+                screen.blit(time_, (445, 54))
+                screen.blit(levle, (255, 54))
+                pygame.display.flip()
+            self.setup()
+
+        if self.pause == True:
+            while self.pause:
+                screen = self.app.screen
+                screen.blit(self.app.assets.game, (0, 0))
+                self.app.screen.blit(self.maze_view.surface, (Config.MAZE_X, Config.MAZE_Y))
+                self.draw(self.frames[self.move][frame], grid_x, grid_y)
+                self.draw(self.red_img, red_ghost_x, red_ghost_y)
+                self.draw(self.pinky_img, pinky_x, pinky_y)
+                self.draw(self.inky_img, inky_x, inky_y)
+                self.draw(self.clyde_img, clyde_x, clyde_y)
                 screen.blit(self.game_over_img, (175, 400))
                 self.handle_events()
                 font = pygame.font.Font("assets/font.ttf", 30)
@@ -457,9 +510,9 @@ class GameScreen:
                 screen.blit(text, (655, 54))
                 screen.blit(time_, (445, 54))
                 screen.blit(levle, (255, 54))
-                print(pygame.mouse.get_pos())
-                pygame.display.flip()
-            self.setup()
+                pygame.display.flip()                
+
+
 
     def draw(self, image, grid_x, grid_y):
         screen = self.app.screen
@@ -478,10 +531,10 @@ class GameScreen:
         text = font.render(str(self.lives), True, (255, 255, 255))
         time_ = font.render(elapsed_time, True, (255, 255, 255))
         levle = font.render(str(self.levle), True, (255, 255, 255))
-        screen.blit(text, (655, 54))
-        screen.blit(time_, (445, 54))
-        screen.blit(levle, (255, 54))
         if not self.game_over:
+            screen.blit(text, (655, 54))
+            screen.blit(time_, (445, 54))
+            screen.blit(levle, (255, 54))
             screen.blit(self.app.back_image(mouse_pos), (-10, -10))
         # pygame.display.flip()
         # print(mouse_pos)
