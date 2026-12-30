@@ -73,6 +73,15 @@ class Ghosts:
             self.x, self.y = r_path[1]
         return self.x, self.y
 
+    # def up_right():
+    #     width_part = self.width // 2
+    #     height_part = self.height // 2
+
+
+    
+    # def run_away(self):
+    #     pass
+
 
 class blinky(Ghosts):
     def __init__(self, maze, position):
@@ -174,36 +183,67 @@ class inky(pinky):
         return self.x, self.y
 
 
-class clyde(Ghosts):
-    def __init__(self, maze, position):
-        super().__init__(maze, position)
-        self.x, self.y = position
-        self.position = position
-        self.is_chasing = 1
+# class clyde(Ghosts):
+#     def __init__(self, maze, position):
+#         super().__init__(maze)
+#         self.x, self.y = position
+#         self.position = position
+#         self.is_chasing = 1
 
-    def chilling(self):
-        import random
-        while 1:
-            r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
-            if 0 <= r_x < self.width and 0 <= r_y < self.height:
-                if not self.maze.maze[r_y][r_x] & wall:
-                    self.x, self.y = r_x, r_y
+#     # def chilling(self):
+#     #     import random
+#     #     while 1:
+#     #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
+#     #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
+#     #             if not self.maze.maze[r_y][r_x] & wall:
+#     #                 self.x, self.y = r_x, r_y
+
+#     def chase(self, pac_pos):
+
+#         if (self.x, self.y) != self.position:
+#             if len(self.path) == 5:
+#                 self.is_chasing = 0
+#         else:
+#             self.is_chasing = 1
+
+#         if self.is_chasing:
+#             self.path = self.bfs(
+#                 (self.x, self.y),
+#                 pac_pos
+#             )
+#         else:
+#             self.back_to_lobby(self.position)
+
+#         if len(self.path) > 1:
+#             self.x, self.y = self.path[1]
+
+#         return self.x, self.y
+
+class clyde(Ghosts):
+    def __init__(self, maze, position, corner):
+        super().__init__(maze)
+        self.x, self.y = position
+        self.corner = position
+        self.path = []
+
+    def distance(self, pac_pos):
+        pac_x, pac_y = pac_pos
+
+        return (
+            (self.x - pac_x) ** 2 +
+            (self.y - pac_y) ** 2
+        )
 
     def chase(self, pac_pos):
-
-        if (self.x, self.y) != self.position:
-            if len(self.path) == 5:
-                self.is_chasing = 0
+        if self.distance(pac_pos) >= 64:
+            target = pac_pos
         else:
-            self.is_chasing = 1
+            target = self.corner
 
-        if self.is_chasing:
-            self.path = self.bfs(
-                (self.x, self.y),
-                pac_pos
-            )
-        else:
-            self.back_to_lobby(self.position)
+        self.path = self.bfs(
+            (self.x, self.y),
+            target
+        )
 
         if len(self.path) > 1:
             self.x, self.y = self.path[1]
