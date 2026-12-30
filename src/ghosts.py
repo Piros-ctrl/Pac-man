@@ -178,6 +178,8 @@ class clyde(Ghosts):
     def __init__(self, maze, position):
         super().__init__(maze, position)
         self.x, self.y = position
+        self.position = position
+        self.is_chasing = 1
 
     def chilling(self):
         import random
@@ -186,6 +188,24 @@ class clyde(Ghosts):
             if 0 <= r_x < self.width and 0 <= r_y < self.height:
                 if not self.maze.maze[r_y][r_x] & wall:
                     self.x, self.y = r_x, r_y
-    
-    def chase(self):
-        self.chilling()
+
+    def chase(self, pac_pos):
+
+        if (self.x, self.y) != self.position:
+            if len(self.path) == 5:
+                self.is_chasing = 0
+        else:
+            self.is_chasing = 1
+
+        if self.is_chasing:
+            self.path = self.bfs(
+                (self.x, self.y),
+                pac_pos
+            )
+        else:
+            self.back_to_lobby(self.position)
+
+        if len(self.path) > 1:
+            self.x, self.y = self.path[1]
+
+        return self.x, self.y
