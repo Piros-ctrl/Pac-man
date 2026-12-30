@@ -224,7 +224,7 @@ class clyde(Ghosts):
         super().__init__(maze)
         self.x, self.y = position
         self.corner = position
-        self.path = []
+        self.is_chasing = 1
 
     def distance(self, pac_pos):
         pac_x, pac_y = pac_pos
@@ -235,7 +235,13 @@ class clyde(Ghosts):
         )
 
     def chase(self, pac_pos):
-        if self.distance(pac_pos) >= 64:
+        if self.distance(pac_pos) >= 16:
+            if not (self.x, self.y) != self.position:
+                self.is_chasing = 0
+        elif (self.x, self.y) == self.position:
+            self.is_chasing = 1
+
+        if self.is_chasing:
             target = pac_pos
         else:
             target = self.corner
