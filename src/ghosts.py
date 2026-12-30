@@ -11,7 +11,7 @@ class Ghosts:
         self.height = maze._height
         self.width = maze._width
 
-    def _rebuilt_path(possible_paths, ghost_pos, pac_pos):
+    def _rebuilt_path(self, possible_paths, ghost_pos, pac_pos):
         path = []
         current = pac_pos
         while ghost_pos != current:
@@ -40,7 +40,7 @@ class Ghosts:
                                         pac_pos
                                     )
 
-            for _, coordination in self.DIRECTIONS:
+            for _, coordination in self.DIRECTIONS.items():
                 x, y, wall = coordination
                 new_x = g_x + x
                 new_y = g_y + y
@@ -73,17 +73,8 @@ class Ghosts:
             self.x, self.y = r_path[1]
         return self.x, self.y
 
-    # def up_right():
-    #     width_part = self.width // 2
-    #     height_part = self.height // 2
 
-
-    
-    # def run_away(self):
-    #     pass
-
-
-class blinky(Ghosts):
+class red(Ghosts):
     def __init__(self, maze, position):
         super().__init__(maze)
         self.path = []
@@ -97,8 +88,6 @@ class blinky(Ghosts):
 
         if len(self.path) > 1:
             self.x, self.y = self.path[1]
-
-        return self.x, self.y
 
     def back_to_lobby(self, g_respawn):
         r_path = self.road_to_lobby(g_respawn)
@@ -120,7 +109,7 @@ class pinky(Ghosts):
         return (pac_x + direc_x, pac_y + direc_y)
 
     def edited_pos(self, pac_pos, coordination):
-        distance = 4
+        distance = 2
 
         while distance >= 0:
             pre_x, pre_y = self.buffed_direction(
@@ -147,9 +136,9 @@ class pinky(Ghosts):
 
         return self.x, self.y
 
-    def chase(self, pac_pos, directoin):
-        coordination = self.DIRECTIONS[directoin]
-        return self.next_position(pac_pos, coordination)
+    def chase(self, direction, pac_pos):
+        coordination = self.DIRECTIONS[direction]
+        self.next_position(pac_pos, coordination)
 
     def back_to_lobby(self, g_respawn):
         r_path = self.road_to_lobby(g_respawn)
@@ -170,7 +159,7 @@ class inky(pinky):
                                 }
         return opposite_direction[direction]
 
-    def chase(self, pac_pos, direction):
+    def chase(self, direction, pac_pos):
         rev_direction = self.reverse_direction(direction)
         coordination = self.DIRECTIONS[rev_direction]
         return self.next_position(pac_pos, coordination)
@@ -183,68 +172,37 @@ class inky(pinky):
         return self.x, self.y
 
 
-# class clyde(Ghosts):
-#     def __init__(self, maze, position):
-#         super().__init__(maze)
-#         self.x, self.y = position
-#         self.position = position
-#         self.is_chasing = 1
-
-#     # def chilling(self):
-#     #     import random
-#     #     while 1:
-#     #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
-#     #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
-#     #             if not self.maze.maze[r_y][r_x] & wall:
-#     #                 self.x, self.y = r_x, r_y
-
-#     def chase(self, pac_pos):
-
-#         if (self.x, self.y) != self.position:
-#             if len(self.path) == 5:
-#                 self.is_chasing = 0
-#         else:
-#             self.is_chasing = 1
-
-#         if self.is_chasing:
-#             self.path = self.bfs(
-#                 (self.x, self.y),
-#                 pac_pos
-#             )
-#         else:
-#             self.back_to_lobby(self.position)
-
-#         if len(self.path) > 1:
-#             self.x, self.y = self.path[1]
-
-#         return self.x, self.y
-
 class clyde(Ghosts):
-    def __init__(self, maze, position, corner):
+    def __init__(self, maze, position):
         super().__init__(maze)
         self.x, self.y = position
         self.corner = position
         self.is_chasing = 1
 
+    # def chilling(self):
+    #     import random
+    #     while 1:
+    #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
+    #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
+    #             if not self.maze.maze[r_y][r_x] & wall:
+    #                 self.x, self.y = r_x, r_y
+
     def distance(self, pac_pos):
         pac_x, pac_y = pac_pos
-
         return (
-            (self.x - pac_x) ** 2 +
+            (self.x - pac_x) ** 2
+            +
             (self.y - pac_y) ** 2
         )
 
     def chase(self, pac_pos):
-        if self.distance(pac_pos) >= 16:
-            if not (self.x, self.y) != self.position:
-                self.is_chasing = 0
-        elif (self.x, self.y) == self.position:
+        distance = self.distance(pac_pos)
+        if self.is_chasing and distance < 16:
+            self.is_chasing = 0
+        elif not self.is_chasing and (self.x, self.y) == self.corner:
             self.is_chasing = 1
 
-        if self.is_chasing:
-            target = pac_pos
-        else:
-            target = self.corner
+        target = pac_pos if self.is_chasing else self.corner
 
         self.path = self.bfs(
             (self.x, self.y),
