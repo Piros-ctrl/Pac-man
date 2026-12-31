@@ -1,3 +1,6 @@
+import random
+
+
 class Ghosts:
     DIRECTIONS = {
         "N": (0, -1, 1),
@@ -201,8 +204,17 @@ class clyde(Ghosts):
             self.is_chasing = 0
         elif not self.is_chasing and (self.x, self.y) == self.corner:
             self.is_chasing = 1
+        elif distance < 16 and (self.x, self.y) == self.corner:
+            self.is_chasing = 2
 
-        target = pac_pos if self.is_chasing else self.corner
+        if self.is_chasing == 0:
+            target = self.corner
+        elif self.is_chasing == 1:
+            target = pac_pos
+        elif self.is_chasing == 2:
+            rand_x = random.randrange(self.width)
+            rand_y = random.randrange(self.height)
+            target = (rand_x, rand_y)
 
         self.path = self.bfs(
             (self.x, self.y),
