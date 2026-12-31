@@ -178,25 +178,30 @@ class clyde(Ghosts):
         self.corner = position
         self.is_chasing = 1
 
+    # def chilling(self):
+    #     import random
+    #     while 1:
+    #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
+    #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
+    #             if not self.maze.maze[r_y][r_x] & wall:
+    #                 self.x, self.y = r_x, r_y
+
     def distance(self, pac_pos):
         pac_x, pac_y = pac_pos
-
         return (
-            (self.x - pac_x) ** 2 +
+            (self.x - pac_x) ** 2
+            +
             (self.y - pac_y) ** 2
         )
 
     def chase(self, pac_pos):
-        if self.distance(pac_pos) >= 16:
-            if not (self.x, self.y) != self.corner:
-                self.is_chasing = 0
-        elif (self.x, self.y) == self.corner:
+        distance = self.distance(pac_pos)
+        if self.is_chasing and distance < 16:
+            self.is_chasing = 0
+        elif not self.is_chasing and (self.x, self.y) == self.corner:
             self.is_chasing = 1
 
-        if self.is_chasing:
-            target = pac_pos
-        else:
-            target = self.corner
+        target = pac_pos if self.is_chasing else self.corner
 
         self.path = self.bfs(
             (self.x, self.y),
