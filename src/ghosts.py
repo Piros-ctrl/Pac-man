@@ -1,3 +1,4 @@
+import random
 class Ghosts:
     DIRECTIONS = {
         "N": (0, -1, 1),
@@ -147,7 +148,6 @@ class pinky(Ghosts):
             self.x, self.y = r_path[1]
         return self.x, self.y
 
-
 class inky(pinky):
 
     def reverse_direction(self, direction):
@@ -172,41 +172,57 @@ class inky(pinky):
         return self.x, self.y
 
 class clyde(Ghosts):
+    NEAR = 4 ** 2
+    FAR = 6 ** 2
+
     def __init__(self, maze, position):
         super().__init__(maze)
         self.x, self.y = position
         self.corner = position
-        self.is_chasing = 1
+        self.is_chasing = True
 
-    # def chilling(self):
-    #     import random
-    #     while 1:
-    #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
-    #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
-    #             if not self.maze.maze[r_y][r_x] & wall:
-    #                 self.x, self.y = r_x, r_y
-
-    def distance(self, pac_pos):
+    def distance(self, position, pac_pos):
         pac_x, pac_y = pac_pos
+        pos_x, pos_y = position
         return (
-            (self.x - pac_x) ** 2
+            (pos_x - pac_x) ** 2
             +
-            (self.y - pac_y) ** 2
+            (pos_y - pac_y) ** 2
         )
+
+    def random_far_cell(self, pac_pos):
+        cells = [
+            (x, y)
+            for y in range(self.height)
+            for x in range(self.width)
+            if self.maze.maze[y][x] != 15 and (x, y) != (self.x, self.y) and
+            self.distance((self.x, self.y), (x, y)) > self.distance(
+                (0, 0), (self.height // 2, self.height // 2)
+                )
+        ]
+        far = [c for c in cells if self.distance(c, pac_pos) >= self.FAR]
+        if far:
+            return random.choice(far)
+
+    def chosen_target(self, pac_pos):
+        distance = self.distance((self.x, self.y), pac_pos)
+
+        if distance < self.NEAR:
+            self.is_chasing = False
+        elif distance > self.FAR:
+            self.is_chasing = True
+
+        if self.is_chasing:
+            return pac_pos
+
+        if self.distance(self.corner, pac_pos) <= self.NEAR:
+            return self.random_far_cell(pac_pos)
+        return self.random_far_cell(pac_pos)
 
     def chase(self, pac_pos):
-        distance = self.distance(pac_pos)
-        if self.is_chasing and distance < 16:
-            self.is_chasing = 0
-        elif not self.is_chasing and (self.x, self.y) == self.corner:
-            self.is_chasing = 1
+        target = self.chosen_target(pac_pos)
 
-        target = pac_pos if self.is_chasing else self.corner
-
-        self.path = self.bfs(
-            (self.x, self.y),
-            target
-        )
+        self.path = self.bfs((self.x, self.y), target)
 
         if len(self.path) > 1:
             self.x, self.y = self.path[1]
