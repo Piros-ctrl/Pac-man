@@ -176,73 +176,23 @@ class inky(pinky):
 
 
 class clyde(Ghosts):
+    NEAR = 4 ** 2
+    FAR = 6 ** 2
+
     def __init__(self, maze, position):
         super().__init__(maze)
         self.x, self.y = position
         self.corner = position
-        self.is_chasing = 1
-
-    # def chilling(self):
-    #     import random
-    #     while 1:
-    #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
-    #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
-    #             if not self.maze.maze[r_y][r_x] & wall:
-    #                 self.x, self.y = r_x, r_y
-
-    def distance(self, pac_pos):
-        pac_x, pac_y = pac_pos
-        return (
-            (self.x - pac_x) ** 2
-            +
-            (self.y - pac_y) ** 2
-        )
-
-    def chase(self, pac_pos):
-        distance = self.distance(pac_pos)
-        if self.is_chasing and distance < 16:
-            self.is_chasing = 0
-        elif not self.is_chasing and (self.x, self.y) == self.corner:
-            self.is_chasing = 1
-        elif distance < 16 and (self.x, self.y) == self.corner:
-            self.is_chasing = 2
-
-        if self.is_chasing == 0:
-            target = self.corner
-        elif self.is_chasing == 1:
-            target = pac_pos
-        elif self.is_chasing == 2:
-            rand_x = random.randrange(self.width)
-            rand_y = random.randrange(self.height)
-            target = (rand_x, rand_y)
-
-        self.path = self.bfs(
-            (self.x, self.y),
-            target
-        )
-
-        if len(self.path) > 1:
-            self.x, self.y = self.path[1]
-
-        return self.x, self.y
-
-
-class clyde(Ghosts):
-    NEAR = 4 ** 2   # squared distance: closer than this, Clyde runs
-    SAFE = 6 ** 2   # squared distance: farther than this, he chases again
-
-    def __init__(self, maze, position):
-        super().__init__(maze)
-        self.path = []
-        self.x, self.y = position
-        self.corner = position
-        self.is_scared = False
-        self.random_target = None
+        self.is_chasing = True
 
     def distance(self, position, pac_pos):
         pac_x, pac_y = pac_pos
         pos_x, pos_y = position
-        return (pos_x - pac_x) ** 2 + (pos_y - pac_y) ** 2
+        return (
+            (pos_x - pac_x) ** 2
+            +
+            (pos_y - pac_y) ** 2
+        )
 
     def random_far_cell(self, pac_pos):
         cells = [
@@ -257,41 +207,147 @@ class clyde(Ghosts):
         far = [c for c in cells if self.distance(c, pac_pos) >= self.SAFE]
         if far:
             return random.choice(far)
-        # small maze: take the cell farthest from Pac-Man
-        return max(cells, key=lambda c: self.distance(c, pac_pos))
 
-    def choose_target(self, pac_pos):
+    def chosen_target(self, pac_pos):
         distance = self.distance((self.x, self.y), pac_pos)
 
         if distance < self.NEAR:
-            self.is_scared = True
-        elif distance > self.SAFE:
-            self.is_scared = False
+            self.is_chasing = False
+        elif distance > self.FAR:
+            self.is_chasing = True
 
-        if not self.is_scared:
-            self.random_target = None
+        if self.is_chasing:
             return pac_pos
 
-        if self.distance(self.corner, pac_pos) >= self.NEAR:
-            self.random_target = None
-            return self.corner
-
-        # corner is unsafe: keep one random target until reached or unsafe
-        if (
-            self.random_target is None
-            or self.random_target == (self.x, self.y)
-            or self.distance(self.random_target, pac_pos) < self.NEAR
-        ):
-            self.random_target = self.random_far_cell(pac_pos)
-        return self.random_target
+        if self.distance(self.corner, pac_pos) <= self.NEAR:
+            return self.random_far_cell(pac_pos)
+        return self.random_far_cell(pac_pos)
 
     def chase(self, pac_pos):
-        target = self.choose_target(pac_pos)
+        target = self.chosen_target(pac_pos)
+
         self.path = self.bfs((self.x, self.y), target)
 
         if len(self.path) > 1:
             self.x, self.y = self.path[1]
-        else:
-            self.random_target = None  # unreachable: pick another next turn
 
         return self.x, self.y
+
+
+# class clyde(Ghosts):
+#     NEAR = 4 ** 2
+#     SAFE = 6 ** 2
+
+#     def __init__(self, maze, position):
+#         super().__init__(maze)
+#         self.path = []
+#         self.x, self.y = position
+#         self.corner = position
+#         self.is_scared = False
+#         self.random_target = None
+
+#     def distance(self, position, pac_pos):
+#         pac_x, pac_y = pac_pos
+#         pos_x, pos_y = position
+#         return (pos_x - pac_x) ** 2 + (pos_y - pac_y) ** 2
+
+#     def random_far_cell(self, pac_pos):
+#         cells = [
+#             (x, y)
+#             for y in range(self.height)
+#             for x in range(self.width)
+#             if self.maze.maze[y][x] != 15 and (x, y) != (self.x, self.y) and
+#             self.distance((self.x, self.y), (x, y)) > self.distance(
+#                 (0, 0), (self.height // 2, self.height // 2)
+#                 )
+#         ]
+#         far = [c for c in cells if self.distance(c, pac_pos) >= self.SAFE]
+#         if far:
+#             return random.choice(far)
+
+#     def choose_target(self, pac_pos):
+#         distance = self.distance((self.x, self.y), pac_pos)
+
+#         if distance < self.NEAR:
+#             self.is_scared = True
+#         elif distance > self.SAFE:
+#             self.is_scared = False
+
+#         if not self.is_scared:
+#             self.random_target = None
+#             return pac_pos
+
+#         if self.distance(self.corner, pac_pos) >= self.NEAR:
+#             self.random_target = None
+#             return self.corner
+
+#         # corner is unsafe: keep one random target until reached or unsafe
+#         if (
+#             self.random_target is None
+#             or self.random_target == (self.x, self.y)
+#             or self.distance(self.random_target, pac_pos) < self.NEAR
+#         ):
+#             self.random_target = self.random_far_cell(pac_pos)
+#         return self.random_target
+
+#     def chase(self, pac_pos):
+#         target = self.choose_target(pac_pos)
+#         self.path = self.bfs((self.x, self.y), target)
+
+#         if len(self.path) > 1:
+#             self.x, self.y = self.path[1]
+#         else:
+#             self.random_target = None  # unreachable: pick another next turn
+
+#         return self.x, self.y
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # def chilling(self):
+    #     import random
+    #     while 1:
+    #         r_x, r_y, wall = random.choice(self.DIRECTIONS.items())
+    #         if 0 <= r_x < self.width and 0 <= r_y < self.height:
+    #             if not self.maze.maze[r_y][r_x] & wall:
+    #                 self.x, self.y = r_x, r_y
