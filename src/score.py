@@ -20,7 +20,7 @@ class Score_data:
         return j_file
 
     def sorted_score(self, scores):
-        return sorted(scores, key=lambda score: score["player_score"])
+        return sorted(scores, key=lambda score: score["player_score"], reverse=False)
 
     def save_data(self, players):
         score_list = self.load_score_file()
