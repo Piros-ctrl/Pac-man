@@ -1,0 +1,24 @@
+class Config:
+    WIDTH = 850
+    HEIGHT = 990
+
+    MAZE_X = 105
+    MAZE_Y = 220
+    MAZE_WIDTH = 639
+    MAZE_HEIGHT = 635
+
+    LEN_GUMS = 15
+
+    ROWS = 14
+    COLUMNS = 14
+
+    SCOOR_GUM = 1
+    SCOOR_SUPER_GUM = 5
+
+    CELL_WIDTH = MAZE_WIDTH / COLUMNS
+    CELL_HEIGHT = MAZE_HEIGHT / ROWS
+
+    WALL_THICKNESS = 3
+    WALL_COLOR = (0, 0, 129)
+
+    SEED = 42

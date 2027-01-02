@@ -1,211 +1,19 @@
-import time
-
-import pygame
-import random
-from player import player
-from src.ghosts import red,pinky,inky,clyde
-from src.player import Player
+from .config import Config
+from .player import player
 from wheell.mazegenerator import MazeGenerator
-
-
-class Config:
-    WIDTH = 850
-    HEIGHT = 990
-
-    MAZE_X = 105
-    MAZE_Y = 220
-    MAZE_WIDTH = 639
-    MAZE_HEIGHT = 635
-
-    LEN_GUMS = 15
-
-    ROWS = 14
-    COLUMNS = 14
-
-    SCOOR_GUM = 1
-    SCOOR_SUPER_GUM = 5
-
-    CELL_WIDTH = MAZE_WIDTH / COLUMNS
-    CELL_HEIGHT = MAZE_HEIGHT / ROWS
-
-    WALL_THICKNESS = 3
-    WALL_COLOR = (0, 0, 129)
-
-
-class Assets:
-    def __init__(self):
-        self.menu = pygame.image.load("assets/menu.jpeg")
-        self.game = pygame.image.load("assets/game.png")
-        self.highscores = pygame.image.load("assets/highscores.png")
-
-        self.back_normal = self.load("assets/back.png", (150, 150))
-        self.back_hover = self.load("assets/Hb.png", (150, 150))
-
-
-    @staticmethod
-    def load(path, size):
-        return pygame.transform.scale(pygame.image.load(path), size)
-
-
-class MenuButton:
-    SIZE = (330, 60)
-
-    def __init__(self, normal_path, hover_path, rect, position):
-        self.normal = Assets.load(normal_path, self.SIZE)
-        self.hover = Assets.load(hover_path, self.SIZE)
-        self.rect = pygame.Rect(rect)
-        self.position = position
-
-    def draw(self, screen, selected):
-        screen.blit(self.hover if selected else self.normal, self.position)
-
-
-class MenuScreen:
-    def __init__(self, app):
-        self.app = app
-        self.selected = 0
-        self.start = MenuButton(
-            "assets/start_game.png", "assets/H2.png",
-            (288, 457, 277, 38), (260, 445)
-        )
-        self.instructions = MenuButton(
-            "assets/instructions.png", "assets/H3.png",
-            (281, 516, 290, 38), (260, 505)
-        )
-        self.view_highscores = MenuButton(
-            "assets/view_highscores.png", "assets/H4.png",
-            (282, 576, 290, 38), (260, 565)
-        )
-        self.exit = MenuButton(
-            "assets/exit.png", "assets/H1.png",
-            (322, 638, 209, 38), (260, 625)
-        )
-        self.buttons = [
-            self.start,
-            self.instructions,
-            self.view_highscores,
-            self.exit,
-        ]
-
-    def run(self):
-        while self.app.state == "menu":
-            self.app.clock.tick(60)
-            self.update()
-
-
-    def update(self):
-        mouse_pos = pygame.mouse.get_pos()
-        keyboard_enabled = True
-
-        self.app.screen.blit(self.app.assets.menu, (0, 0))
-
-        for index, button in enumerate(self.buttons):
-            if button.rect.collidepoint(mouse_pos):
-                self.selected = index
-                keyboard_enabled = False
-
-        for event in pygame.event.get():
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
-                    self.handle_click(event.pos)
-
-            if event.type == pygame.QUIT:
-                self.app.running = False
-                self.app.state = False
-
-            if event.type == pygame.KEYDOWN and keyboard_enabled:
-                self.handle_key(pygame.key.name(event.key))
-
-        for index, button in enumerate(self.buttons):
-            button.draw(self.app.screen, index == self.selected)
-        pygame.display.flip()
-
-    def handle_click(self, click_pos):
-        app = self.app
-        if self.start.rect.collidepoint(click_pos):
-            app.state = "game"
-        elif self.view_highscores.rect.collidepoint(click_pos):
-            app.state = "highscores"
-        elif app.state == "game":
-            if app.back_rect.collidepoint(click_pos):
-                app.state = "menu"
-        elif app.state == "highscores":
-            if app.back_rect.collidepoint(click_pos):
-                app.state = "menu"
-        elif self.exit.rect.collidepoint(click_pos):
-            app.running = False
-            app.state = False
-
-    def handle_key(self, key):
-        if key == "down":
-            self.selected = (self.selected + 1) % len(self.buttons)
-        elif key == "up":
-            self.selected = (self.selected - 1) % len(self.buttons)
-        elif key == "return":
-                if self.selected == 0:
-                    self.app.state = "game"
-                # elif self.selected == 1:
-                elif self.selected == 2:
-                    self.app.state = "highscores"
-                elif self.selected == 3:
-                    self.app.running = False
-                    self.app.state = False
-
-class MazeView:
-    def __init__(self, maze, cell_width, cell_height):
-        self.surface = pygame.Surface((642, 637))
-        self.draw_maze(maze, cell_width, cell_height)
-
-    def draw_line(self, x, y, dx, dy, size):
-        if y == dy:
-            for lx in range(dx - x):
-                for i in range(size):
-                    self.surface.set_at(
-                        (x + lx + i, y + i), Config.WALL_COLOR
-                    )
-        if x == dx:
-            for ly in range(dy - y):
-                for i in range(size):
-                    self.surface.set_at(
-                        (x + i, y + ly + i), Config.WALL_COLOR
-                    )
-    def draw_square(self, x, y, dx, dy):
-        for sx in range(dx - x):
-            for sy in range(dy - y):
-                self.surface.set_at((x + sx, y + sy), Config.WALL_COLOR)
-
-    def draw_maze(self, maze, cell_width, cell_height):
-        thickness = Config.WALL_THICKNESS
-        for y, row in enumerate(maze.maze):
-            for x, cell in enumerate(row):
-                cell_x = x * cell_width
-                cell_y = y * cell_height
-
-                left = round(cell_x)
-                top = round(cell_y)
-                right = round(cell_x + cell_width)
-                bottom = round(cell_y + cell_height)
-
-                if cell & 1:
-                    self.draw_line(left, top, right, top, thickness)
-                if cell & 2:
-                    self.draw_line(right, top, right, bottom, thickness)
-                if cell & 4:
-                    self.draw_line(left, bottom, right, bottom, thickness)
-                if cell & 8:
-                    self.draw_line(left, top, left, bottom, thickness)
-
-                if maze.maze[y][x] == 15:
-                    self.draw_square(left, top, right, bottom)
-                
-
+from ..backend.ghosts import red,pinky,inky,clyde
+from ..backend.pac import Player
+from .maze_view import MazeView
+import time
+import random
+import pygame
 
 class GameScreen:
     KEYS = {"left": "W", "right": "E", "down": "S", "up": "N"}
 
     def __init__(self, app):
         self.app = app
-        self.playing = True
+        # self.playing = True
         self.move = "E"
         self.maze_view = None
         self.player = None
@@ -214,19 +22,18 @@ class GameScreen:
         self.ghostes_speed = 0
         self.start_ghostes = 1
         self.start_pac = 1
-        self.game_over_img = self.app.assets.load("assets/game_over.png", (500, 200))
-        self.game_over_game = self.app.assets.load("assets/game_over_game.png", (Config.WIDTH, Config.HEIGHT))
-        self.continue_hover_img = self.app.assets.load("assets/continue_hover.png", (300, 125))        
-        self.back_pause_img = self.app.assets.load("assets/back_pause.png", (300, 125))
-        self.back_pause_hover_img = self.app.assets.load("assets/back_pause_hover.png", (300, 125))
-        self.pause_img = self.app.assets.load("assets/pause.png", (400, 400))
-        self.blur_img = self.app.assets.load("assets/blur.png", (Config.WIDTH + 100, Config.HEIGHT + 100))
-        self.continue_img = self.app.assets.load("assets/continue.png", (300, 125))
-        self.name_panel_img = self.app.assets.load("assets/name_panel.png", (500, 400))
-        self.save_normal_img = self.app.assets.load("assets/save.png", (250, 100))
-        self.victory_img = self.app.assets.load("assets/victory.png", (500, 200))
-        self.save_hover_img = self.app.assets.load("assets/save_hover.png", (250, 100))
-
+        self.game_over_img = self.app.assets.game_over_img
+        self.game_over_game = self.app.assets.game_over_game
+        self.continue_hover_img = self.app.assets.continue_hover_img
+        self.back_pause_img = self.app.assets.back_pause_img
+        self.back_pause_hover_img = self.app.assets.back_pause_hover_img
+        self.pause_img = self.app.assets.pause_img
+        self.blur_img = self.app.assets.blur_img
+        self.continue_img = self.app.assets.continue_img
+        self.name_panel_img = self.app.assets.name_panel_img
+        self.save_normal_img = self.app.assets.save_normal_img
+        self.victory_img = self.app.assets.victory_img
+        self.save_hover_img = self.app.assets.save_hover_img
         self.font = pygame.font.Font("assets/font.ttf", 30)
 
 
@@ -251,6 +58,8 @@ class GameScreen:
         while self.playing:
             # self.app.clock.tick(60)
             self.update()
+        self.app.players_score.save_data(self.app.players)
+        self.app.players = []
 
     def setup(self):
         cell = (self.cell_width, self.cell_height)
@@ -277,8 +86,11 @@ class GameScreen:
         self.gums = []
         self.eaten_gums = 0
         self.game_over = False
+        self.seed = 0
+        if self.levle == 0:
+            self.seed = Config.SEED
 
-        self.maze = MazeGenerator(size=(self.columns, self.rows))
+        self.maze = MazeGenerator(size=(self.columns, self.rows), seed=self.seed)
         self.app.back_rect.topleft = (33, 33)
 
         if self.rows % 2 != 0 and self.columns % 2 != 0:
@@ -429,7 +241,7 @@ class GameScreen:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.save_butt.collidepoint(pygame.mouse.get_pos()):
                     if len(self.play.name) >= 6 and len(self.play.name) <= 20:
-                        self.app.play.name.append(self.play)
+                        self.app.players.append(self.play.get_info())
                         self.game_over = False
                         self.victory = False
                         self.leave()
@@ -637,6 +449,7 @@ class GameScreen:
             self.cell_width = Config.MAZE_WIDTH / self.rows
             self.cell_height = Config.MAZE_HEIGHT / self.columns
             self.levle += 1
+            self.play.lives = 3
             self.setup()
         self.eaten_gums = 0
 
@@ -768,47 +581,3 @@ class HighscoresScreen:
 
         app.screen.blit(app.assets.highscores, (0, 0))
         app.screen.blit(back_image, (363, 797))
-
-
-class App:
-    def __init__(self):
-        pygame.init()
-        self.screen = pygame.display.set_mode((Config.WIDTH, Config.HEIGHT))
-        self.assets = Assets()
-        self.back_rect = pygame.Rect(33, 33, 67, 67)
-        self.clock = pygame.time.Clock()
-        self.state = "menu"
-        self.running = True
-        self.players = []
-
-        self.menu = MenuScreen(self)
-        self.game = GameScreen(self)
-        self.highscores = HighscoresScreen(self)
-
-    def back_image(self, mouse_pos):
-        if self.back_rect.collidepoint(mouse_pos):
-            return self.assets.back_hover
-        return self.assets.back_normal
-
-    def run(self):
-        while self.running:
-            mouse_pos = pygame.mouse.get_pos()
-
-            if self.state == "menu":
-                self.menu.run()
-            elif self.state == "game":
-                self.game.run()
-            elif self.state == "highscores":
-                self.clock.tick(60)
-                self.highscores.update(mouse_pos)
-
-            pygame.display.flip()
-        print(self.players)
-
-
-if __name__ == "__main__":
-    # try:
-    #     App().run()
-    # except BaseException as e:
-    #     print(e)
-    App().run()

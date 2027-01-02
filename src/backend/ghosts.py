@@ -215,8 +215,9 @@ class clyde(Ghosts):
         if self.is_chasing:
             return pac_pos
 
-        if self.distance(self.corner, pac_pos) <= self.NEAR:
-            return self.random_far_cell(pac_pos)
+        if self.distance(self.corner, pac_pos) >= self.NEAR:
+            return self.corner
+
         return self.random_far_cell(pac_pos)
 
     def chase(self, pac_pos):
