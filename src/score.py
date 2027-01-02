@@ -19,6 +19,9 @@ class Score_data:
             return []
         return j_file
 
+    def sorted_score(self, scores):
+        return sorted(scores, key=lambda score: score["player_score"])
+
     def save_data(self, players):
         score_list = self.load_score_file()
         for player in players:
@@ -29,8 +32,9 @@ class Score_data:
             }
 
             score_list.append(self.to_dict(each_score))
+        scores = self.sorted_score(score_list)
         with open(self.FILE, "w") as file:
-            json.dump(score_list, file, indent=4)
+            json.dump(scores[:10], file, indent=4)
 
 
 # llist = [{"name":"ahmed", "score":1220, "time":45}]
