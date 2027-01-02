@@ -13,8 +13,6 @@ class Ghosts:
         self.maze = maze
         self.height = maze._height
         self.width = maze._width
-        self.escape_target = None
-        self.escape_zone = None
 
     def _rebuilt_path(self, possible_paths, ghost_pos, pac_pos):
         path = []
@@ -76,47 +74,6 @@ class Ghosts:
 
         if len(r_path) > 1:
             self.x, self.y = r_path[1]
-        return self.x, self.y
-
-    def opposite_zone(self, pac_pos):
-        pac_x, pac_y = pac_pos
-        return (pac_x < self.width // 2, pac_y < self.height // 2)
-
-    def random_cell_in(self, zone):
-        right, bottom = zone
-        mid_x = self.width // 2
-        mid_y = self.height // 2
-        xs = range(mid_x, self.width) if right else range(mid_x)
-        ys = range(mid_y, self.height) if bottom else range(mid_y)
-
-        cells = [
-            (x, y)
-            for y in ys
-            for x in xs
-            if self.maze.maze[y][x] != 15 and (x, y) != (self.x, self.y)
-        ]
-        return random.choice(cells) if cells else None
-
-    def run_away(self, pac_pos):
-        zone = self.opposite_zone(pac_pos)
-
-        if (
-            zone != self.escape_zone
-            or self.escape_target is None
-            or self.escape_target == (self.x, self.y)
-        ):
-            self.escape_zone = zone
-            self.escape_target = self.random_cell_in(zone)
-
-        if self.escape_target is None:
-            return self.x, self.y
-
-        path = self.bfs((self.x, self.y), self.escape_target)
-        if len(path) > 1:
-            self.x, self.y = path[1]
-        else:
-            self.escape_target = None
-
         return self.x, self.y
 
 
